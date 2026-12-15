@@ -371,8 +371,24 @@ export default function Events() {
   const entries = page.items ?? [];
   const stops = (entries.length || events.length) + 2;
 
+  // Re-read the editor's content, the same way the other pages do.
   useEffect(() => {
-    getPageContent("events").then((content) => content && setPage(content));
+    let active = true;
+    async function refresh() {
+      if (document.hidden) return;
+      const content = await getPageContent("events");
+      if (active && content) setPage(content);
+    }
+    refresh();
+    document.addEventListener("visibilitychange", refresh);
+    const timer = import.meta.env.VITE_API_URL
+      ? setInterval(refresh, 30000)
+      : null;
+    return () => {
+      active = false;
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", refresh);
+    };
   }, []);
 
   // Rebuild the scene when the number of stops changes.
@@ -382,7 +398,7 @@ export default function Events() {
     } catch (error) {
       console.error("3D view unavailable", error);
     }
-  }, [stops]);
+  }, [stops, entries.length]);
 
   const now = new Date();
   const upcoming = events
