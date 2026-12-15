@@ -297,7 +297,7 @@ function startFlight(root, holder) {
     camera.fov = 60 + (still ? 0 : Math.min(28, Math.abs(speed) * 45));
     camera.updateProjectionMatrix();
     const wide = holder.clientWidth > 800;
-    models.forEach((m, i) => {
+    models.forEach((m) => {
       m.position.x = wide ? 9 : 0;
       m.position.y = wide ? 0 : 6;
       const kind = m.userData.kind;
