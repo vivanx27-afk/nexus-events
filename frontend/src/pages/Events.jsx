@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
+import { imageUrl } from "../lib/api.js";
 import { fallbackContent, getPageContent } from "../lib/content.js";
 import "./Events.css";
 
@@ -366,14 +367,22 @@ export default function Events() {
   const holder = useRef(null);
   const [page, setPage] = useState(fallbackContent.events);
 
+  // Entries added in the website's editor replace the samples.
+  const entries = page.items ?? [];
+  const stops = (entries.length || events.length) + 2;
+
   useEffect(() => {
     getPageContent("events").then((content) => content && setPage(content));
+  }, []);
+
+  // Rebuild the scene when the number of stops changes.
+  useEffect(() => {
     try {
       return startFlight(root.current, holder.current);
     } catch (error) {
       console.error("3D view unavailable", error);
     }
-  }, []);
+  }, [stops]);
 
   const now = new Date();
   const upcoming = events
@@ -387,7 +396,7 @@ export default function Events() {
     <div className="flight" ref={root}>
       <div className="flight-sky" ref={holder} aria-hidden="true" />
       <nav className="flight-dots" aria-label="Events sections">
-        {Array.from({ length: events.length + 2 }, (_, i) => (
+        {Array.from({ length: stops }, (_, i) => (
           <button type="button" key={i} aria-label={`Go to section ${i + 1}`}>
             ✦
           </button>
@@ -402,7 +411,20 @@ export default function Events() {
             <p>Scroll to fly through. Drag to rotate.</p>
           </div>
         </section>
-        {[...upcoming, ...past].map((event) => {
+        {entries.map((item, index) => (
+          <section className="flight-stop" key={index}>
+            <ul className="flight-entry">
+              <li className="flight-card">
+                <small>FROM THE CLUB</small>
+                {page.images?.[index] && (
+                  <img src={imageUrl(page.images[index])} alt="" />
+                )}
+                <h2>{item}</h2>
+              </li>
+            </ul>
+          </section>
+        ))}
+        {(entries.length ? [] : [...upcoming, ...past]).map((event) => {
           const isPast = new Date(event.date) < now;
           return (
             <section className="flight-stop" key={event.title}>
